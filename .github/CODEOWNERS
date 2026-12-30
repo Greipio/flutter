@@ -1,0 +1,3 @@
+# Dependency manifests: request review from both maintainers on Dependabot PRs
+# (the dependabot.yml reviewers option is retired; GitHub uses CODEOWNERS).
+/pubspec.yaml @ghadeerraad @gre-dev
