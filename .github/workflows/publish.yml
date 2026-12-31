@@ -1,0 +1,65 @@
+# Publishes this package to pub.dev when a v* version tag is pushed.
+#
+# ONE-TIME SETUP (pub.dev -> package -> Admin -> Automated publishing):
+#   Provider: GitHub Actions
+#   Repository: Greipio/flutter
+#   Tag pattern: v{{version}}
+#   Environment: leave empty
+# Add repository secret GREIP_TOKEN (Greip API key) so live tests run before publishing.
+# Do not add a static pub.dev token; pub.dev automated publishing uses GitHub OIDC.
+#
+# SECURITY: third-party actions are pinned to commit SHAs, Flutter is pinned to an
+# exact stable version, and GREIP_TOKEN is exposed only to the live-test step.
+#
+# RELEASE: bump pubspec.yaml version via PR, merge, then create and push the matching
+# v<version> tag as a repository admin. pub.dev only accepts publishes from tag pushes.
+
+name: Publish
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    name: Publish to pub.dev
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up Flutter
+        uses: flutter-actions/setup-flutter@ce48b5950bc4bcf301454b20d84f1d59f69fc5a8 # v5.1
+        with:
+          version: '3.50.4'
+          channel: stable
+
+      - name: Verify tag matches package version
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="${TAG#v}"
+          PKG="$(awk '/^version:/ {print $2; exit}' pubspec.yaml)"
+          echo "tag=$TAG version=$VERSION package=$PKG"
+          if [ "$VERSION" != "$PKG" ]; then
+            echo "::error::Release tag $TAG does not match pubspec.yaml version $PKG"
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run tests
+        env:
+          GREIP_TOKEN: ${{ secrets.GREIP_TOKEN }}
+        run: flutter test --dart-define=GREIP_TOKEN="$GREIP_TOKEN"
+
+      - name: Set up pub.dev credentials
+        uses: flutter-actions/setup-pubdev-credentials@2bee905b7704ff12e0d8366e69253e8429438170 # v1.1
+
+      - name: Publish to pub.dev
+        run: flutter pub publish --force
