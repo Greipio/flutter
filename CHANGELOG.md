@@ -1,3 +1,11 @@
+## 2.0.1 — 2026-12-31
+
+### Changed
+
+- Pinned `http` dependency for pub.dev publish validation.
+- Updated `flutter_lints` to 6.0.0.
+- Dependabot PRs now routed to maintainers; scheduled version updates disabled (security updates only).
+
 ## 2.0.0 — 2026-03-19
 
 ### Breaking
