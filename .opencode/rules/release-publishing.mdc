@@ -1,0 +1,37 @@
+---
+description: Release, version bump, and automated publishing workflow for this repository
+alwaysApply: true
+---
+
+# Release and publishing
+
+This repository publishes `greip` to pub.dev through `.github/workflows/publish.yml`.
+
+## Trigger
+
+- Pushing a version tag matching `v*.*.*` runs the workflow. pub.dev automated publishing only supports tag-push (or workflow_dispatch) events, not `release: published`.
+- Do not change the trigger to a release event; pub.dev will reject or not publish.
+
+## Version files
+
+- `pubspec.yaml` — `version`
+- `CHANGELOG.md` — add the new version and dated summary
+- Tag format: `vX.Y.Z` (for example `v2.0.2`). pub.dev requires the tag to match `pubspec.yaml` and to follow `v{{version}}`.
+
+## Release procedure
+
+1. Make code changes through a pull request to `main`; never push directly to a protected branch.
+2. Choose the semantic version bump (patch/minor/major) and update `pubspec.yaml` and `CHANGELOG.md`.
+3. Open the version-bump PR and merge it through the normal review flow.
+4. As a repository admin, push the tag first:
+   - Create tag `vX.Y.Z` on the merged commit and push it (admin UI/API; local git pushes authenticate as a non-admin and will be rejected by the tag ruleset).
+   - Pushing the tag triggers the publish workflow.
+5. Optional: after the tag is pushed, create a GitHub Release for that existing tag with notes/changelog so the Releases page matches. Do not rely on creating a GitHub Release with a new tag to publish: release-created tags do not emit a tag push event, so the publish workflow would not run.
+6. Watch **Actions → Publish** on the tag commit until it succeeds, then verify the new version is live on pub.dev (https://pub.dev/packages/greip) as the latest version.
+
+## Permissions and boundaries
+
+- Creating tags and GitHub Releases requires repository admin rights because the `Protect release tags` ruleset blocks tag writes for non-admins.
+- A coding agent without admin credentials may prepare the version bump, changelog and release notes, but must stop after opening/merging the version PR and ask the owner/CTO to publish the tag or release. Never attempt to bypass the tag ruleset.
+- Do not add static registry tokens or weaken the workflow: OIDC trusted publishing is used, and `GREIP_TOKEN` is exposed only to the live-test step.
+- Do not change pinned action SHAs or exact runtime versions unless required; verify any new runtime version is available on the current GitHub `ubuntu-latest` runner before changing it.
